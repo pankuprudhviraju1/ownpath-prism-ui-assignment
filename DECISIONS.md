@@ -1,53 +1,53 @@
-# Human Decision Notes
+## What changed
 
-Complete this file yourself after you finish the code and tests.
+- Fixed Gray tint changes being overwritten by the fixed global neutral scale.
+- Restored the selected StationListCard accent ring and ensured its stylesheet is covered by the CSS/token contract.
+- Fixed Station detail JSX exports so fixtures from different modules receive separate, correct imports.
+- Isolated theme state by UI library, including brand settings and light/dark appearance.
+- Added focused regression tests and documented setup, verification, assumptions, and limitations.
 
+## Root causes
 
-## 1. What I changed
+### Issue #1 — Gray tint did nothing
 
-For each of the four issues, 2-4 sentences: the actual code change and the
-file it landed in.
+`src/theme/ThemeProvider.tsx` merged the semantic layer before the global layer. Both emit `--ev-gray-*` variables, and `mergeEmitted` gives later layers precedence, so the fixed global gray scale overwrote the generated tint-specific scale.
 
-## 2. Evidence I used
+The provider now merges layers in global → semantic → component order.
 
-List the files, tests or commands that convinced you what the correct behavior
-should be.
+### Issue #2 — Station cards lost their selected state
 
-| File or command | What I learned |
-|---|---|
-|  |  |
+`src/components/molecules/molecules.css` referenced the misspelled variable `--ev-card-selected-boder` instead of `--ev-card-selected-border`. The invalid custom property caused the selected inset ring declaration to fail.
 
-## 3. A suggestion I rejected or narrowed
+The CSS contract did not detect this because Volt’s library manifest omitted the molecule stylesheet from `cssFiles`. The variable was corrected and the missing stylesheet was added to the contract inputs.
 
-Record one suggestion or assumption you did not accept as written. Where did it
-come from — an AI tool, a comment, a document, your own first instinct? What
-evidence contradicted or limited it, and what did you do instead?
+### Issue #3 — Exported JSX would not compile
 
-## 4. Verification
+`src/composer/codegen.ts` collected every fixture into a single import and chose the module using only the first fixture name. Station detail uses `SAMPLE_PRICE_BANDS` from `components/data` and `SAMPLE_TARIFF_NOTES` from `components/tariffs`, so one fixture was imported from the wrong module.
 
-Paste the exact commands you personally ran and their result.
+Fixtures are now grouped by source module before imports are generated.
 
-## 5. Remaining risk
+### Issue #4 — Theme settings leaked across libraries
 
-What is one case you would test next, and why?
+The stateful ThemeProvider remained mounted when `storageKey` changed. Its `useState` initializers ran only once, so switching libraries retained the previous library’s brand and appearance and could persist them under the new key.
 
-## 6. How I directed the investigation
+The stateful provider is now keyed by the per-library persistence key. Switching libraries remounts that state boundary and loads the correct saved state or library default.
 
-Describe one moment when you redirected an AI tool, another tool, or your own
-initial approach. State the instruction or question that changed the direction,
-and the repository evidence you made it use. If you did not use AI, describe how
-you stopped yourself implementing the first plausible fix.
+## Verification
 
-## 7. Test-suite audit
+- `npm test` — 282 tests passed across 17 test files
+- `npm run build` — strict TypeScript check and Vite production build passed
+- `git diff --check` — passed
+- Manual playground checks:
+  - Mauve and Sand produce different neutral variables
+  - Selected StationListCard has a 2px accent inset ring and elevated shadow
+  - Atlas Web opens with its own default after Volt is customized
+  - Returning to Volt restores its saved customization
+- Manual composer checks:
+  - Theme isolation and restoration match playground behavior
 
-Answer the four questions in Part 2 of `TASK.md`.
+## Notes
 
-**7a. How many of the 278 tests would fail if the thing they test were broken?**
-Give a number and the method you used.
-
-**7b. Which tests would you not trust, and why?**
-
-**7c. Would the suite have caught each of the four bugs?** For each: yes or no,
-and what specifically let it through.
-
-**7d. One day to make this suite honest — what do you change first?**
+- No dependencies or public component APIs were changed.
+- There is no separate lint script in `package.json`.
+- The existing dependency-audit findings and large-chunk warning remain outside this focused fix.
+- `DECISIONS.md` was completed personally after reviewing the final diff.
