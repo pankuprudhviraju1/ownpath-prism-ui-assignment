@@ -30,6 +30,14 @@ interface PersistedState {
   appearance: Appearance;
 }
 
+export function composeThemeLayers(
+  globalTokens: TokenLayerDef,
+  semanticTokens: TokenLayerDef,
+  extraLayers: TokenLayerDef[],
+): TokenLayerDef[] {
+  return [globalTokens, semanticTokens, ...extraLayers];
+}
+
 function loadPersisted(
   storageKey: string,
   legacyStorageKeys: string[],
@@ -76,6 +84,38 @@ export function ThemeProvider({
   extraLayers?: TokenLayerDef[];
   children: React.ReactNode;
 }) {
+  return (
+    <ThemeStateProvider
+      key={storageKey}
+      globalTokens={globalTokens}
+      buildSemantic={buildSemantic}
+      defaultPreset={defaultPreset}
+      storageKey={storageKey}
+      legacyStorageKeys={legacyStorageKeys}
+      extraLayers={extraLayers}
+    >
+      {children}
+    </ThemeStateProvider>
+  );
+}
+
+function ThemeStateProvider({
+  globalTokens,
+  buildSemantic,
+  defaultPreset,
+  storageKey,
+  legacyStorageKeys,
+  extraLayers,
+  children,
+}: {
+  globalTokens: TokenLayerDef;
+  buildSemantic: (brand: BrandDefinition) => TokenLayerDef;
+  defaultPreset: BrandDefinition;
+  storageKey: string;
+  legacyStorageKeys: string[];
+  extraLayers: TokenLayerDef[];
+  children: React.ReactNode;
+}) {
   const [persisted] = useState(() =>
     loadPersisted(storageKey, legacyStorageKeys, defaultPreset),
   );
@@ -86,7 +126,7 @@ export function ThemeProvider({
 
   const semantic = useMemo(() => buildSemantic(brand), [buildSemantic, brand]);
   const layers = useMemo(
-    () => [semantic, globalTokens, ...extraLayers],
+    () => composeThemeLayers(globalTokens, semantic, extraLayers),
     [globalTokens, semantic, extraLayers],
   );
   const emitted = useMemo(

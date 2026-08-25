@@ -21,6 +21,43 @@ npm test        # token model, packs, composer, codegen, DTCG, and CSS contracts
 npm run build   # typecheck + production build
 ```
 
+## Assignment fixes
+
+This branch addresses the four reports in `ISSUE.md` without adding
+dependencies or changing component public APIs:
+
+- preserves generated gray-tint ramps by merging global tokens before
+  semantic theme tokens;
+- restores the selected `StationListCard` ring and includes its stylesheet in
+  the CSS/token contract;
+- groups generated JSX fixture imports by their actual source module; and
+- remounts theme state when the per-library persistence key changes, keeping
+  every library's theme and appearance independent.
+
+### Verification
+
+```bash
+npm ci
+npm test
+npm run build
+```
+
+The project has no separate lint script; `npm run build` runs TypeScript with
+the repository's strict, unused-code, and fallthrough checks before Vite's
+production build. Manual checks should cover both `/` and `/composer.html`,
+including library switching, gray-tint changes, the selected station card,
+and Station detail JSX export.
+
+### Assumptions and limitations
+
+- Existing local-storage keys and public module APIs are retained.
+- Theme isolation relies on React key semantics at the stateful provider
+  boundary; changing libraries intentionally remounts that boundary.
+- Dependency audit findings and the existing large-chunk build warning are
+  pre-existing and outside the four reported issues.
+- `DECISIONS.md` must be completed personally by the candidate after reviewing
+  the final diff, as required by `TASK.md`.
+
 ## The three layers
 
 ```

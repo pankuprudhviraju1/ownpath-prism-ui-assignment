@@ -168,9 +168,17 @@ export function puckDataToJsx(
     if (hit.length) imports.push(`import { ${hit.join(', ')} } from '${source}';`);
   }
   const fixtureNames = [...ctx.fixtures].sort();
-  if (fixtureNames.length) {
+  const fixturesBySource = new Map<string, string[]>();
+  for (const fixtureName of fixtureNames) {
+    const source = pack.fixtures[fixtureName];
+    if (!source) throw new Error(`No fixture import source for "${fixtureName}"`);
+    const names = fixturesBySource.get(source) ?? [];
+    names.push(fixtureName);
+    fixturesBySource.set(source, names);
+  }
+  for (const [source, names] of fixturesBySource) {
     imports.push(
-      `import { ${fixtureNames.join(', ')} } from '${pack.fixtures[fixtureNames[0]]}';`,
+      `import { ${names.join(', ')} } from '${source}';`,
     );
   }
 

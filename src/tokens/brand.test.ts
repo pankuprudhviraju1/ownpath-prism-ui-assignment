@@ -51,6 +51,18 @@ describe('buildSemanticTokens', () => {
     );
   });
 
+  it('produces distinct neutral ramps for each gray tint', () => {
+    const tints = ['gray', 'mauve', 'slate', 'sage', 'olive', 'sand'] as const;
+    const lightStepSix = tints.map(
+      (grayTint) => tokenMap({ ...VOLT, grayTint }).get('gray.6')!.modes!.light,
+    );
+    const darkStepSix = tints.map(
+      (grayTint) => tokenMap({ ...VOLT, grayTint }).get('gray.6')!.modes!.dark,
+    );
+    expect(new Set(lightStepSix)).toHaveLength(tints.length);
+    expect(new Set(darkStepSix)).toHaveLength(tints.length);
+  });
+
   it('pins status hues to the fixed global scales, not the accent', () => {
     expect(tokens.get('status.available')!.alias).toEqual({
       layer: 'global',
